@@ -30,20 +30,26 @@ jobs:
           pip install -r requirements.txt
 
       - name: ima 凭证注入
-        # IMA_CLIENT_ID / IMA_API_KEY 是 secret，浏览器配置后这里注入
+        # IMA_OPENAPI_CLIENTID / IMA_OPENAPI_APIKEY 是 secret，浏览器配置后注入
         env:
-          IMA_CLIENT_ID: ${{ secrets.IMA_CLIENT_ID }}
-          IMA_API_KEY: ${{ secrets.IMA_API_KEY }}
+          IMA_OPENAPI_CLIENTID: ${{ secrets.IMA_OPENAPI_CLIENTID }}
+          IMA_OPENAPI_APIKEY: ${{ secrets.IMA_OPENAPI_APIKEY }}
         run: |
-          if [ -z "$IMA_CLIENT_ID" ] || [ -z "$IMA_API_KEY" ]; then
+          if [ -z "$IMA_OPENAPI_CLIENTID" ] || [ -z "$IMA_OPENAPI_APIKEY" ]; then
             echo "::warning::IMA secrets 未配置，跳过 ima 导入（仅爬取）"
           fi
 
       - name: 亳州学院增量爬取 + 导入
         env:
-          IMA_CLIENT_ID: ${{ secrets.IMA_CLIENT_ID }}
-          IMA_API_KEY: ${{ secrets.IMA_API_KEY }}
+          IMA_OPENAPI_CLIENTID: ${{ secrets.IMA_OPENAPI_CLIENTID }}
+          IMA_OPENAPI_APIKEY: ${{ secrets.IMA_OPENAPI_APIKEY }}
         run: python bzuu_crawl_incremental.py
+
+      - name: 网易矩阵号爬取 + 导入
+        env:
+          IMA_OPENAPI_CLIENTID: ${{ secrets.IMA_OPENAPI_CLIENTID }}
+          IMA_OPENAPI_APIKEY: ${{ secrets.IMA_OPENAPI_APIKEY }}
+        run: python netease_crawl.py
 
       - name: 提交进度
         if: always()
