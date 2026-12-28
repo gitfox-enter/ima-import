@@ -1,0 +1,65 @@
+name: 亳州学院 + 网易新闻 → ima 知识库导入
+
+on:
+  schedule:
+    # 公开仓 Actions 免费额度无限，隔天一次足够（官网内容日更）
+    - cron: '0 18 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unrar unzip
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: ima 凭证注入
+        # IMA_CLIENT_ID / IMA_API_KEY 是 secret，浏览器配置后这里注入
+        env:
+          IMA_CLIENT_ID: ${{ secrets.IMA_CLIENT_ID }}
+          IMA_API_KEY: ${{ secrets.IMA_API_KEY }}
+        run: |
+          if [ -z "$IMA_CLIENT_ID" ] || [ -z "$IMA_API_KEY" ]; then
+            echo "::warning::IMA secrets 未配置，跳过 ima 导入（仅爬取）"
+          fi
+
+      - name: 亳州学院增量爬取 + 导入
+        env:
+          IMA_CLIENT_ID: ${{ secrets.IMA_CLIENT_ID }}
+          IMA_API_KEY: ${{ secrets.IMA_API_KEY }}
+        run: python bzuu_crawl_incremental.py
+
+      - name: 提交进度
+        if: always()
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet 2>/dev/null; then
+            echo "无变更"
+            exit 0
+          fi
+          git commit -m "progress: $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase --autostash origin/main || git rebase --abort 2>/dev/null || true
+            if git push origin main; then echo "推送成功"; exit 0; fi
+            sleep 6
+          done
+          echo "推送失败"; exit 1
