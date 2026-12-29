@@ -234,6 +234,13 @@ def crawl_column(column_name, list_url, visited, existing_urls, new_articles, ma
                             new_count += 1
             break
         articles = extract_article_links_from_list(html, current_url)
+        if not articles and page_num == 1 and not os.path.exists("debug_first_page.html"):
+            try:
+                with open("debug_first_page.html", "w", encoding="utf-8") as f:
+                    f.write(html[:200000])
+                log("  [debug] 首屏无文章链接，已保存 debug_first_page.html")
+            except Exception:
+                pass
         for art in articles:
             art_url = art["url"]
             if art_url in visited:
