@@ -43,6 +43,9 @@ jobs:
         env:
           IMA_OPENAPI_CLIENTID: ${{ secrets.IMA_OPENAPI_CLIENTID }}
           IMA_OPENAPI_APIKEY: ${{ secrets.IMA_OPENAPI_APIKEY }}
+          # 亳州脚本读的是旧变量名，做映射
+          IMA_CLIENT_ID: ${{ secrets.IMA_OPENAPI_CLIENTID }}
+          IMA_API_KEY: ${{ secrets.IMA_OPENAPI_APIKEY }}
         run: python bzuu_crawl_incremental.py
 
       - name: 网易矩阵号爬取 + 导入
